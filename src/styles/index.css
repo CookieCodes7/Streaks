@@ -1,0 +1,399 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+@import "@fontsource/space-grotesk/400.css";
+@import "@fontsource/space-grotesk/500.css";
+@import "@fontsource/space-grotesk/600.css";
+@import "@fontsource/space-grotesk/700.css";
+
+/* ─────────────────────────────────────────────────────────────
+   DESIGN TOKENS
+   Single source of truth. Components read these; pages do not
+   hardcode colour, blur or shadow values.
+   ───────────────────────────────────────────────────────────── */
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", "Manrope", ui-sans-serif, system-ui, sans-serif;
+
+  /* Base surfaces */
+  --color-bg: #08090d;
+  --color-bg-raised: #0b0d13;
+  --color-card: #101218;
+  --color-surface: #1a1d26;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-text: #f3f4f7;
+  --color-muted: #8d93a1;
+  --color-faint: #5b6170;
+
+  /* Semantic accents */
+  --color-accent: #52e6a3;        /* emerald: completion, progress, success */
+  --color-accent-fg: #06120c;
+  --color-violet: #8b7cff;        /* focus, deep work */
+  --color-cyan: #43d9d0;          /* time, productivity */
+  --color-blue: #56b9ff;          /* insights, information */
+  --color-orange: #ffb86b;        /* streaks, achievements, energy */
+  --color-danger: #f0616d;        /* errors, destructive */
+
+  --radius-card: 22px;
+  --radius-ctl: 14px;
+  --radius-pill: 999px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --duration-fast: 160ms;
+  --duration-base: 320ms;
+  --duration-slow: 620ms;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   THEME VARIABLES (runtime, see applyTheme in src/lib/theme.ts)
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --glass-fill: rgba(255, 255, 255, 0.04);
+  --glass-fill-strong: rgba(255, 255, 255, 0.07);
+  --glass-fill-frost: rgba(14, 16, 22, 0.62);
+  --glass-edge: rgba(255, 255, 255, 0.09);
+  --glass-highlight: rgba(255, 255, 255, 0.12);
+  --glass-shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.55);
+  --blur-glass: 24px;
+  --blur-frost: 32px;
+  --accent-glow: rgba(82, 230, 163, 0.28);
+  --violet-glow: rgba(139, 124, 255, 0.22);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   BASE
+   ───────────────────────────────────────────────────────────── */
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    @apply text-text antialiased;
+    background-color: var(--color-bg);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .num { font-variant-numeric: tabular-nums; font-family: var(--font-display); }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 8px;
+  }
+  ::selection { background: rgba(82, 230, 163, 0.25); }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   AMBIENT BACKGROUND
+   Fixed, layered, low-opacity light fields behind all content.
+   Cheap to paint: a single fixed layer with radial gradients.
+   ───────────────────────────────────────────────────────────── */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(900px 600px at 88% -8%, rgba(139, 124, 255, 0.16), transparent 60%),
+    radial-gradient(800px 560px at -6% 102%, rgba(82, 230, 163, 0.10), transparent 60%),
+    radial-gradient(700px 500px at 50% 42%, rgba(67, 217, 208, 0.06), transparent 65%),
+    radial-gradient(600px 420px at 100% 70%, rgba(86, 185, 255, 0.05), transparent 60%),
+    var(--color-bg);
+}
+.ambient::after {
+  /* Extremely subtle film grain to kill banding on large gradients. */
+  content: "";
+  position: absolute;
+  inset: -50%;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+/* Focus mode shifts the field toward violet/cyan. */
+.ambient[data-mode="focus"] {
+  background:
+    radial-gradient(1000px 700px at 50% 30%, rgba(139, 124, 255, 0.20), transparent 62%),
+    radial-gradient(800px 520px at 18% 100%, rgba(67, 217, 208, 0.10), transparent 60%),
+    var(--color-bg);
+  transition: background 900ms var(--ease-out);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   GLASS SURFACES
+   Three intensities: standard (cards), crystal (important), frost (chrome).
+   ───────────────────────────────────────────────────────────── */
+.glass {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(150%);
+  backdrop-filter: blur(var(--blur-glass)) saturate(150%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), var(--glass-shadow);
+  position: relative;
+}
+.glass-crystal {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 42%, rgba(255, 255, 255, 0.04) 100%),
+    var(--glass-fill);
+  -webkit-backdrop-filter: blur(calc(var(--blur-glass) + 8px)) saturate(170%);
+  backdrop-filter: blur(calc(var(--blur-glass) + 8px)) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+    0 24px 60px -20px rgba(0, 0, 0, 0.6);
+  position: relative;
+}
+.glass-frost {
+  background: var(--glass-fill-frost);
+  -webkit-backdrop-filter: blur(var(--blur-frost)) saturate(160%);
+  backdrop-filter: blur(var(--blur-frost)) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 20px 50px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* Interactive glass: lifts and brightens on hover, settles smoothly. */
+.glass-interactive {
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    background-color var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+.glass-interactive:hover {
+  transform: translateY(-3px);
+  background-color: var(--glass-fill-strong);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 22px 50px -18px rgba(0, 0, 0, 0.7);
+}
+
+/* Soft reflection sweep across a card on hover. */
+.glass-interactive::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.06) 48%, transparent 66%);
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-out);
+  pointer-events: none;
+}
+.glass-interactive:hover::before { opacity: 1; }
+
+/* ─────────────────────────────────────────────────────────────
+   CRYSTAL BUTTON SYSTEM
+   Cascade rules (read before editing):
+   1. Base .btn-crystal sets geometry, transitions and a NEUTRAL surface only.
+   2. Every variant owns its own background on rest AND hover, using
+      .btn-crystal.btn-<variant> so specificity is always higher than the base.
+   3. The neutral hover rule is scoped to .btn-neutral, so it can never
+      replace a coloured variant's gradient. This was the New-button bug:
+      a generic :hover background overrode .btn-primary's green gradient.
+   ───────────────────────────────────────────────────────────── */
+.btn-crystal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--radius-ctl);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--color-text);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition:
+    transform 180ms var(--ease-out),
+    filter 220ms var(--ease-out),
+    box-shadow 280ms var(--ease-out),
+    border-color 220ms var(--ease-out),
+    background-color 220ms var(--ease-out);
+  user-select: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-crystal:active:not(:disabled) { transform: translateY(0) scale(0.97); }
+.btn-crystal:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.btn-crystal:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+/* Neutral crystal (default variant). Hover is scoped to this class only. */
+.btn-crystal.btn-neutral {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.05) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 24px -10px rgba(0, 0, 0, 0.6);
+}
+.btn-crystal.btn-neutral:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 60%, rgba(255, 255, 255, 0.08) 100%);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 12px 30px -10px rgba(0, 0, 0, 0.7);
+}
+
+/* PRIMARY: emerald. Rest, hover and focus each set the full background explicitly,
+   so no generic rule can take it away. Text stays dark for contrast. */
+.btn-crystal.btn-primary {
+  color: #06120c;
+  background-color: #52e6a3;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(135deg, #6ff0b6 0%, #52e6a3 45%, #3fc98a 100%);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 10px 28px -8px rgba(82, 230, 163, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.btn-crystal.btn-primary:hover:not(:disabled) {
+  background-color: #63f0ae;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.04) 55%),
+    linear-gradient(135deg, #85f7c4 0%, #63f0ae 45%, #4fd99a 100%);
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 16px 40px -8px rgba(82, 230, 163, 0.8),
+    0 0 0 4px rgba(82, 230, 163, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.btn-crystal.btn-primary:focus-visible {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(135deg, #6ff0b6 0%, #52e6a3 45%, #3fc98a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 0 4px rgba(82, 230, 163, 0.35), 0 10px 28px -8px rgba(82, 230, 163, 0.55);
+}
+
+/* FOCUS: violet, same ownership rules as primary. */
+.btn-crystal.btn-focus {
+  color: #ffffff;
+  background-color: #8b7cff;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(135deg, #a79cff 0%, #8b7cff 50%, #6c5ce7 100%);
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 28px -8px rgba(139, 124, 255, 0.6);
+}
+.btn-crystal.btn-focus:hover:not(:disabled) {
+  background-color: #9d91ff;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.04) 55%),
+    linear-gradient(135deg, #b9aeff 0%, #9d91ff 50%, #7d6cf0 100%);
+  border-color: rgba(255, 255, 255, 0.45);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 16px 40px -8px rgba(139, 124, 255, 0.85), 0 0 0 4px rgba(139, 124, 255, 0.14);
+}
+
+/* SECONDARY: transparent glass, blooms an emerald glow on hover. */
+.btn-crystal.btn-secondary {
+  color: var(--color-text);
+  background-color: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.btn-crystal.btn-secondary:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.07);
+  border-color: rgba(82, 230, 163, 0.35);
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 4px rgba(82, 230, 163, 0.06), 0 0 28px -6px rgba(82, 230, 163, 0.35);
+}
+
+/* GHOST: no surface at rest, a soft tint on hover. */
+.btn-crystal.btn-ghost {
+  color: var(--color-muted);
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.btn-crystal.btn-ghost:hover:not(:disabled) {
+  color: var(--color-text);
+  background-color: rgba(255, 255, 255, 0.06);
+  transform: translateY(-1px);
+}
+
+/* DANGER: red-tinted glass. */
+.btn-crystal.btn-danger {
+  color: #ffb1b7;
+  background-color: rgba(240, 97, 109, 0.1);
+  border-color: rgba(240, 97, 109, 0.3);
+}
+.btn-crystal.btn-danger:hover:not(:disabled) {
+  background-color: rgba(240, 97, 109, 0.2);
+  border-color: rgba(240, 97, 109, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 0 24px -6px rgba(240, 97, 109, 0.5);
+}
+
+/* Legacy aliases kept so existing class names still resolve. */
+.btn-ghost-glass { /* superseded by .btn-crystal.btn-secondary */ }
+
+/* ─────────────────────────────────────────────────────────────
+   FORM CONTROLS
+   ───────────────────────────────────────────────────────────── */
+.field {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-ctl);
+  color: var(--color-text);
+  transition: border-color 200ms var(--ease-out), box-shadow 260ms var(--ease-out), background-color 200ms var(--ease-out);
+}
+.field::placeholder { color: var(--color-faint); }
+.field:hover { border-color: rgba(255, 255, 255, 0.14); }
+.field:focus {
+  outline: none;
+  border-color: rgba(82, 230, 163, 0.55);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 0 4px rgba(82, 230, 163, 0.12), 0 0 24px -4px rgba(82, 230, 163, 0.25);
+}
+.field[aria-invalid="true"] {
+  border-color: rgba(240, 97, 109, 0.6);
+  box-shadow: 0 0 0 4px rgba(240, 97, 109, 0.12);
+}
+select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--color-muted) 50%), linear-gradient(135deg, var(--color-muted) 50%, transparent 50%); background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 2.25rem; }
+select.field option { background: #12141b; color: var(--color-text); }
+
+/* ─────────────────────────────────────────────────────────────
+   PROGRESS
+   ───────────────────────────────────────────────────────────── */
+.progress-track {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #43d9d0 0%, #52e6a3 60%, #8ff5c8 100%);
+  box-shadow: 0 0 12px rgba(82, 230, 163, 0.55);
+  transition: width var(--duration-slow) var(--ease-out);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   MOTION
+   ───────────────────────────────────────────────────────────── */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-rise { animation: rise var(--duration-slow) var(--ease-out) both; }
+
+@keyframes flame-pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.12); }
+}
+.animate-flame { animation: flame-pulse 2.6s ease-in-out infinite; }
+
+@keyframes breathe {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 0.9; }
+}
+.animate-breathe { animation: breathe 6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .glass-interactive:hover { transform: none; }
+}
